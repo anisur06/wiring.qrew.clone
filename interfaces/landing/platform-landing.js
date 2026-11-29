@@ -74,6 +74,17 @@
               <button class="btn btn-secondary landing-btn-lg" onclick="window.showPersonasModal()">
                 <span>Explore Personas</span>
               </button>
+              <a href="./qrewflow/" class="btn btn-primary landing-btn-lg qrewflow-launch-btn" aria-label="Open QrewFlow workflow builder">
+                <span class="qrewflow-launch-mark" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="8" height="8" x="3" y="3" rx="2"></rect>
+                    <path d="M7 11v4a2 2 0 0 0 2 2h4"></path>
+                    <rect width="8" height="8" x="13" y="13" rx="2"></rect>
+                  </svg>
+                </span>
+                <span>Open QrewFlow</span>
+                ${QrewUI.getIcon('arrowRight')}
+              </a>
             </div>
 
             <!-- Quick Stats Ribbon -->

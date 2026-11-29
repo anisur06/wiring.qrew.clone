@@ -344,6 +344,16 @@ body.landing-mode .content-area {
   text-decoration: none;
 }
 
+.qrewflow-launch-mark {
+  display: inline-flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 18%);
+}
+
 /* Hero Metrics Ribbon */
 .hero-ribbon {
   display: grid;
