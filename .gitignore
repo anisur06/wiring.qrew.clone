@@ -1,4 +1,7 @@
 node_modules/
+.next/
+qrewflow-app/out/
+qrewflow-app/tsconfig.tsbuildinfo
 [Ss]tructure/
 .DS_Store
 Thumbs.db

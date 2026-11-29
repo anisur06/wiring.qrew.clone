@@ -114,3 +114,24 @@ interfaces/                        One folder per workspace / interface
 
 - State lives in `localStorage` under `qrew_platform_state_v4`, seeded with one tenant (`SST`), two port offices (`Chittagong Port Office`, `Mongla Port Office`), departments, users, tasks, and audit logs. Use **Profile menu → Reset Demo Data** to restore the seed. Bump `STORAGE_KEY` in `core/data.js` when the seed shape changes.
 - Items marked `wireframe-only` (`wireframe/personas.js`, quick-switch bars in `interfaces/member/index.js` and `interfaces/landing/platform-landing.js`, and the demo reset menu item) are for testing flows and should not be copied into the production app.
+
+## QrewFlow Workflow Builder
+
+The QrewFlow workflow builder is kept as a separate Next.js app in `qrewflow-app/`. Its static export is published alongside this wireframe at `/qrewflow/`, without replacing the root site.
+
+To rebuild the published files from the repository root with PowerShell:
+
+```powershell
+Push-Location qrewflow-app
+$env:QREWFLOW_BASE_PATH = "/wiring.qrew/qrewflow"
+npm ci
+npm run build
+Pop-Location
+Remove-Item qrewflow -Recurse -Force -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Path qrewflow | Out-Null
+Get-ChildItem qrewflow-app/out -Force | ForEach-Object {
+  Copy-Item -LiteralPath $_.FullName -Destination qrewflow -Recurse -Force
+}
+```
+
+Commit the updated `qrewflow/` export to the `anisur` branch. In repository **Settings → Pages**, select **Deploy from a branch**, choose `anisur` and `/ (root)`. The existing site stays at the root; QrewFlow is available at `/qrewflow/`.
