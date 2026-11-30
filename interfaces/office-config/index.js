@@ -94,8 +94,39 @@
       }
 
       switch (view) {
-        case 'overview':
-          return Qrew.renderBlankTitledPage('Overview');
+        case 'overview': {
+          Qrew.renderBlankTitledPage('Overview');
+          const office = QrewStore.getOfficeById(officeId);
+          const officeName = office ? QrewUI.escapeHtml(office.name) : 'your office';
+          Qrew.dom.mainContent.insertAdjacentHTML('beforeend', `
+            <section class="office-config-workflow-card" aria-labelledby="office-config-workflow-title">
+              <div class="office-config-workflow-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="8" height="8" x="3" y="3" rx="2"></rect>
+                  <path d="M7 11v4a2 2 0 0 0 2 2h4"></path>
+                  <rect width="8" height="8" x="13" y="13" rx="2"></rect>
+                </svg>
+              </div>
+              <div class="office-config-workflow-copy">
+                <p class="office-config-workflow-eyebrow">Workflow tools</p>
+                <h2 id="office-config-workflow-title">QrewFlow Workflow Builder</h2>
+                <p>Design, validate, and simulate state-based workflows for ${officeName}.</p>
+              </div>
+              <a class="btn btn-purple office-config-workflow-link" href="./qrewflow/" aria-label="Open QrewFlow workflow builder">
+                <span class="office-config-workflow-link-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="8" height="8" x="3" y="3" rx="2"></rect>
+                    <path d="M7 11v4a2 2 0 0 0 2 2h4"></path>
+                    <rect width="8" height="8" x="13" y="13" rx="2"></rect>
+                  </svg>
+                </span>
+                <span>Open QrewFlow</span>
+                ${QrewUI.getIcon('arrowRight')}
+              </a>
+            </section>
+          `);
+          return;
+        }
         case 'invoice-templates':
           if (Qrew.views['office-config'] && Qrew.views['office-config'].renderInvoiceTemplates) {
             return Qrew.views['office-config'].renderInvoiceTemplates(officeId, tenantId, ctx);
