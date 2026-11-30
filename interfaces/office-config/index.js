@@ -98,6 +98,8 @@
           Qrew.renderBlankTitledPage('Overview');
           const office = QrewStore.getOfficeById(officeId);
           const officeName = office ? QrewUI.escapeHtml(office.name) : 'your office';
+          const isLocalPreview = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+          const workflowBuilderHref = isLocalPreview ? 'http://localhost:3001/' : './qrewflow/';
           Qrew.dom.mainContent.insertAdjacentHTML('beforeend', `
             <section class="office-config-workflow-card" aria-labelledby="office-config-workflow-title">
               <div class="office-config-workflow-icon" aria-hidden="true">
@@ -112,7 +114,7 @@
                 <h2 id="office-config-workflow-title">QrewFlow Workflow Builder</h2>
                 <p>Design, validate, and simulate state-based workflows for ${officeName}.</p>
               </div>
-              <a class="btn btn-purple office-config-workflow-link" href="./qrewflow/" aria-label="Open QrewFlow workflow builder">
+              <a class="btn btn-purple office-config-workflow-link" href="${workflowBuilderHref}" target="_blank" rel="noopener noreferrer" aria-label="Open QrewFlow workflow builder">
                 <span class="office-config-workflow-link-icon" aria-hidden="true">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect width="8" height="8" x="3" y="3" rx="2"></rect>

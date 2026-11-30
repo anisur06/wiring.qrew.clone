@@ -119,6 +119,21 @@ interfaces/                        One folder per workspace / interface
 
 The QrewFlow workflow builder is kept as a separate Next.js app in `qrewflow-app/`. Its static export is published alongside this wireframe at `/qrewflow/`, without replacing the root site.
 
+For a local preview, run the root wireframe and QrewFlow dev server in separate terminals:
+
+```powershell
+# Terminal 1: repository root
+npm run start
+
+# Terminal 2
+Push-Location qrewflow-app
+npm install
+npm run dev -- --port 3001
+Pop-Location
+```
+
+Open `http://localhost:3000/#office-config/overview?tenantId=ten_sst&officeId=off_ctg_port` and use **Open QrewFlow**. The static export in `qrewflow/` uses the GitHub Pages asset prefix and should not be used for local preview.
+
 To rebuild the published files from the repository root with PowerShell:
 
 ```powershell
