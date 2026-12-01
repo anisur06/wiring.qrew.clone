@@ -211,6 +211,19 @@
     if (domainDotEl) domainDotEl.style.backgroundColor = badge.dotColor || 'var(--panel-accent)';
   };
 
+  Qrew.shell.syncQrewFlowTheme = (frame, isDark) => {
+    const frameDocument = frame.contentDocument;
+    if (!frameDocument || !frameDocument.documentElement) return;
+
+    const theme = isDark ? 'dark' : 'light';
+    const frameRoot = frameDocument.documentElement;
+    if (frameRoot.dataset.theme !== theme) {
+      frameDocument.querySelector('button[aria-label="Toggle color theme"]')?.click();
+    }
+    frameRoot.dataset.theme = theme;
+    frame.contentWindow.localStorage.setItem('qrewflow-theme', theme);
+  };
+
   Qrew.shell.applyAppearanceSettings = () => {
     const urlTheme = new URLSearchParams(window.location.search).get('theme');
     const theme = urlTheme || localStorage.getItem('qrew_ui_theme') || 'system';
@@ -270,6 +283,11 @@
     document.querySelectorAll('#topbar-theme-toggle, #landing-theme-toggle, .topbar-theme-toggle, .landing-theme-toggle').forEach(el => {
       el.setAttribute('title', toggleLabel);
       el.setAttribute('aria-label', toggleLabel);
+    });
+
+    // 5. Sync theme to embedded iframes (e.g. QrewFlow)
+    document.querySelectorAll('.office-config-qrewflow-frame').forEach(frame => {
+      Qrew.shell.syncQrewFlowTheme(frame, isDarkNow);
     });
   };
 

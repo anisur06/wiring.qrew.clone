@@ -117,28 +117,27 @@ interfaces/                        One folder per workspace / interface
 
 ## QrewFlow Workflow Builder
 
-The QrewFlow workflow builder is kept as a separate Next.js app in `qrewflow-app/`. Its static export is published alongside this wireframe at `/qrewflow/`, without replacing the root site.
+The workflow builder is developed in `qrewflow-app/` and its static export is served from `qrewflow/`. The main site embeds it in the **Office Config → QrewFlow** tab, so it remains inside the existing site layout and uses the same server.
 
-For a local preview, run the root wireframe and QrewFlow dev server in separate terminals:
+For a first-time setup, install the root site's dependencies once:
 
 ```powershell
-# Terminal 1: repository root
-npm run start
-
-# Terminal 2
-Push-Location qrewflow-app
 npm install
-npm run dev -- --port 3001
-Pop-Location
 ```
 
-Open `http://localhost:3000/#office-config/overview?tenantId=ten_sst&officeId=off_ctg_port` and use **Open QrewFlow**. The static export in `qrewflow/` uses the GitHub Pages asset prefix and should not be used for local preview.
+Then start the site from the repository root:
+
+```powershell
+npm run start
+```
+
+This serves both the main site and QrewFlow from `http://localhost:3000` using one server. Open `http://localhost:3000/#office-config/qrewflow?tenantId=ten_sst&officeId=off_ctg_port`; the Office Config sidebar stays visible while the builder loads in the page content. The local server maps the export's GitHub Pages asset prefix to the local `qrewflow/` folder. Press Ctrl+C to stop it.
 
 To rebuild the published files from the repository root with PowerShell:
 
 ```powershell
 Push-Location qrewflow-app
-$env:QREWFLOW_BASE_PATH = "/wiring.qrew/qrewflow"
+$env:QREWFLOW_BASE_PATH = "/wiring.qrew.clone/qrewflow"
 npm ci
 npm run build
 Pop-Location
@@ -149,4 +148,4 @@ Get-ChildItem qrewflow-app/out -Force | ForEach-Object {
 }
 ```
 
-Commit the updated `qrewflow/` export to the `anisur` branch. In repository **Settings → Pages**, select **Deploy from a branch**, choose `anisur` and `/ (root)`. The existing site stays at the root; QrewFlow is available at `/qrewflow/`.
+The `.github/workflows/pages.yml` workflow builds the QrewFlow export with the repository-specific asset path, combines it with the main site, and deploys the result whenever `main` is pushed. In the new repository's **Settings → Pages**, set the source to **GitHub Actions**. The combined site will be available at `https://anisur06.github.io/wiring.qrew.clone/`.

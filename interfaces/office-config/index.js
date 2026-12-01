@@ -50,6 +50,10 @@
               <span class="nav-icon">${QrewUI.getIcon('overview')}</span>
               <span class="nav-label">Overview</span>
             </a>
+            <a class="nav-item ${view === 'qrewflow' ? 'active' : ''}" href="#office-config/qrewflow?tenantId=${tenantId}&officeId=${officeId}">
+              <span class="nav-icon">${QrewUI.getIcon('layers')}</span>
+              <span class="nav-label">QrewFlow</span>
+            </a>
 
             <div class="nav-divider"></div>
 
@@ -87,7 +91,7 @@
       const officeId = (ctx && ctx.params && ctx.params.officeId) || (ctx && ctx.office && ctx.office.id) || Qrew.state.currentOfficeId;
       const tenantId = (ctx && ctx.params && ctx.params.tenantId) || (ctx && ctx.tenant && ctx.tenant.id) || Qrew.state.currentTenantId;
 
-      if (view !== 'invoice-templates') {
+      if (view !== 'invoice-templates' && view !== 'qrewflow') {
         if (Qrew.dom && Qrew.dom.mainContent) {
           Qrew.dom.mainContent.classList.remove('studio-mode');
         }
@@ -96,37 +100,60 @@
       switch (view) {
         case 'overview': {
           Qrew.renderBlankTitledPage('Overview');
-          const office = QrewStore.getOfficeById(officeId);
-          const officeName = office ? QrewUI.escapeHtml(office.name) : 'your office';
-          const isLocalPreview = ['localhost', '127.0.0.1'].includes(window.location.hostname);
-          const workflowBuilderHref = isLocalPreview ? 'http://localhost:3001/' : './qrewflow/';
-          Qrew.dom.mainContent.insertAdjacentHTML('beforeend', `
-            <section class="office-config-workflow-card" aria-labelledby="office-config-workflow-title">
-              <div class="office-config-workflow-icon" aria-hidden="true">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect width="8" height="8" x="3" y="3" rx="2"></rect>
-                  <path d="M7 11v4a2 2 0 0 0 2 2h4"></path>
-                  <rect width="8" height="8" x="13" y="13" rx="2"></rect>
-                </svg>
-              </div>
-              <div class="office-config-workflow-copy">
-                <p class="office-config-workflow-eyebrow">Workflow tools</p>
-                <h2 id="office-config-workflow-title">QrewFlow Workflow Builder</h2>
-                <p>Design, validate, and simulate state-based workflows for ${officeName}.</p>
-              </div>
-              <a class="btn btn-purple office-config-workflow-link" href="${workflowBuilderHref}" target="_blank" rel="noopener noreferrer" aria-label="Open QrewFlow workflow builder">
-                <span class="office-config-workflow-link-icon" aria-hidden="true">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect width="8" height="8" x="3" y="3" rx="2"></rect>
-                    <path d="M7 11v4a2 2 0 0 0 2 2h4"></path>
-                    <rect width="8" height="8" x="13" y="13" rx="2"></rect>
-                  </svg>
-                </span>
-                <span>Open QrewFlow</span>
-                ${QrewUI.getIcon('arrowRight')}
-              </a>
-            </section>
-          `);
+          return;
+        }
+        case 'qrewflow': {
+          const workflowBuilderSrc = './qrewflow/';
+          Qrew.dom.mainContent.classList.add('studio-mode');
+          Qrew.dom.mainContent.innerHTML = `
+            <iframe
+              class="office-config-qrewflow-frame"
+              src="${workflowBuilderSrc}"
+              title="QrewFlow workflow builder"
+              allow="clipboard-read; clipboard-write"
+            ></iframe>
+          `;
+          const frame = Qrew.dom.mainContent.querySelector('.office-config-qrewflow-frame');
+          if (frame) {
+            const syncTheme = () => {
+              const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+              Qrew.shell.syncQrewFlowTheme(frame, isDark);
+            };
+            const hideWorkflowBuilderOptions = () => {
+              const frameDocument = frame.contentDocument;
+              if (!frameDocument) return;
+
+              const brand = frameDocument.querySelector('header a[href="#"]');
+              if (brand) {
+                brand.style.display = 'none';
+                if (brand.nextElementSibling) brand.nextElementSibling.style.display = 'none';
+              }
+              frameDocument.querySelectorAll('button[title="More actions"]').forEach(button => {
+                button.style.display = 'none';
+              });
+              frameDocument.querySelectorAll('button[aria-label="Toggle color theme"]').forEach(button => {
+                button.style.display = 'none';
+              });
+              frameDocument.querySelectorAll('label').forEach(label => {
+                const labelText = label.querySelector(':scope > span')?.firstChild?.textContent?.trim();
+                if (labelText === 'State key' || labelText === 'On-enter backend event') {
+                  label.style.display = 'none';
+                }
+              });
+            };
+            const optionObserver = new MutationObserver(hideWorkflowBuilderOptions);
+            const configureEmbeddedWorkflow = () => {
+              syncTheme();
+              hideWorkflowBuilderOptions();
+              optionObserver.disconnect();
+              const inspector = frame.contentDocument && frame.contentDocument.querySelector('aside');
+              if (inspector) {
+                optionObserver.observe(inspector, { childList: true, subtree: true });
+              }
+            };
+            frame.addEventListener('load', configureEmbeddedWorkflow);
+            configureEmbeddedWorkflow();
+          }
           return;
         }
         case 'invoice-templates':

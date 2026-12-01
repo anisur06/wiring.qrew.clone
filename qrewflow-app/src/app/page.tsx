@@ -666,7 +666,7 @@ export default function Home() {
         </div>
       </header>
 
-      <div className="flex h-[58px] shrink-0 items-center justify-between border-b border-slate-200 bg-white px-5">
+      <div className="relative z-30 flex h-[58px] shrink-0 items-center justify-between border-b border-slate-200 bg-white px-5">
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500">
             <GitBranch size={16} />
@@ -680,6 +680,22 @@ export default function Home() {
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          <FileExplorer
+            folders={workspace.folders}
+            workflows={workspace.workflows}
+            activeWorkflowId={activeWorkflow?.id ?? ""}
+            onSelectWorkflow={(id) => {
+              setActiveWorkflowId(id);
+              setSelection(null);
+            }}
+            onCreateFolder={createFolder}
+            onCreateWorkflow={createWorkflow}
+            onRenameFolder={renameFolder}
+            onDeleteFolder={deleteFolder}
+            onRenameWorkflow={renameWorkflow}
+            onDuplicateWorkflow={duplicateWorkflow}
+            onDeleteWorkflow={deleteWorkflow}
+          />
           <button
             type="button"
             disabled={!activeWorkflow}
@@ -721,23 +737,7 @@ export default function Home() {
         </div>
       </div>
 
-      <section className="grid min-h-0 flex-1 grid-cols-[260px_minmax(0,1fr)_320px] max-[1100px]:grid-cols-[220px_minmax(0,1fr)_300px] max-[850px]:grid-cols-[200px_minmax(0,1fr)]">
-        <FileExplorer
-          folders={workspace.folders}
-          workflows={workspace.workflows}
-          activeWorkflowId={activeWorkflow?.id ?? ""}
-          onSelectWorkflow={(id) => {
-            setActiveWorkflowId(id);
-            setSelection(null);
-          }}
-          onCreateFolder={createFolder}
-          onCreateWorkflow={createWorkflow}
-          onRenameFolder={renameFolder}
-          onDeleteFolder={deleteFolder}
-          onRenameWorkflow={renameWorkflow}
-          onDuplicateWorkflow={duplicateWorkflow}
-          onDeleteWorkflow={deleteWorkflow}
-        />
+      <section className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_320px] max-[1100px]:grid-cols-[minmax(0,1fr)_300px] max-[850px]:grid-cols-1">
         <div className="relative min-h-0 min-w-0 bg-[#f7f8fb]">
           {activeWorkflow ? (
             <WorkflowCanvas

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronDown,
   ChevronRight,
@@ -45,7 +45,9 @@ export default function FileExplorer({
   onDeleteWorkflow,
 }: FileExplorerProps) {
   const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(folders.map((folder) => folder.id)));
+  const menuRef = useRef<HTMLDivElement>(null);
   const normalizedQuery = query.trim().toLowerCase();
   const visibleWorkflowIds = useMemo(
     () =>
@@ -77,6 +79,22 @@ export default function FileExplorer({
     const value = window.prompt(label, current)?.trim();
     return value || null;
   };
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (event.target instanceof Node && !menuRef.current?.contains(event.target)) setOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
 
   const toggleFolder = (id: string) => {
     setExpanded((current) => {
@@ -158,7 +176,10 @@ export default function FileExplorer({
                 <button
                   type="button"
                   className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                  onClick={() => onSelectWorkflow(workflow.id)}
+                  onClick={() => {
+                    onSelectWorkflow(workflow.id);
+                    setOpen(false);
+                  }}
                 >
                   <FileJson2 size={13} className={activeWorkflowId === workflow.id ? "shrink-0 text-blue-500" : "shrink-0 text-slate-400"} />
                   <span className="truncate text-[11px] font-medium">{workflow.name}</span>
@@ -203,90 +224,111 @@ export default function FileExplorer({
   };
 
   return (
-    <aside className="flex h-full min-h-0 flex-col border-r border-slate-200 bg-white">
-      <div className="flex h-[54px] shrink-0 items-center justify-between border-b border-slate-100 px-4">
-        <div className="flex items-center gap-2">
-          <Workflow size={15} className="text-blue-600" />
-          <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">Explorer</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            title="Create new folder"
-            className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-            onClick={() => {
-              const name = askName("New folder name");
-              if (name) onCreateFolder(name, null);
-            }}
-          >
-            <Folder size={14} />
-          </button>
-          <button
-            type="button"
-            title="Create new workflow file"
-            className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-blue-600"
-            onClick={() => {
-              const folderId = folders[0]?.id;
-              if (!folderId) return;
-              const name = askName("New workflow name");
-              if (name) onCreateWorkflow(name, folderId);
-            }}
-          >
-            <Plus size={15} />
-          </button>
-        </div>
-      </div>
+    <div ref={menuRef} className="relative">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="workflow-files-menu"
+        onClick={() => setOpen((current) => !current)}
+        className="flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2.5 text-[10px] font-semibold text-slate-600 shadow-sm transition hover:border-blue-200 hover:text-blue-700"
+      >
+        <FolderOpen size={13} />
+        Files
+        <ChevronDown size={12} className={`transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
 
-      <div className="px-3 pt-3">
-        <label className="flex h-8 items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 focus-within:border-blue-300 focus-within:bg-white">
-          <Search size={13} className="text-slate-400" />
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search workflows..."
-            className="min-w-0 flex-1 bg-transparent text-[11px] text-slate-700 outline-none placeholder:text-slate-400"
-          />
-          {query && (
-            <button type="button" onClick={() => setQuery("")} className="text-[10px] text-slate-400 hover:text-slate-700">
-              Clear
-            </button>
-          )}
-        </label>
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 pt-4">
-        <div className="mb-2 flex items-center justify-between px-2">
-          <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">Workspace</span>
-          <button
-            type="button"
-            onClick={() => {
-              const name = askName("New workflow name");
-              const folderId = folders[0]?.id;
-              if (name && folderId) onCreateWorkflow(name, folderId);
-            }}
-            className="text-[10px] font-medium text-blue-600 hover:text-blue-700"
-          >
-            New flow
-          </button>
-        </div>
-        {folders.filter((folder) => folder.parentId === null).map((folder) => renderFolder(folder))}
-        {folders.length === 0 && (
-          <div className="px-3 py-8 text-center text-[11px] text-slate-400">
-            <Folder size={18} className="mx-auto mb-2 text-slate-300" />
-            No folders yet
+      {open && (
+        <div
+          id="workflow-files-menu"
+          role="dialog"
+          aria-label="Workflow files and folders"
+          className="absolute left-0 top-full z-50 mt-2 flex max-h-[70vh] w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl"
+        >
+          <div className="flex h-[48px] shrink-0 items-center justify-between border-b border-slate-100 px-4">
+            <div className="flex items-center gap-2">
+              <Workflow size={15} className="text-blue-600" />
+              <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">Workspace files</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                title="Create new folder"
+                className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                onClick={() => {
+                  const name = askName("New folder name");
+                  if (name) onCreateFolder(name, null);
+                }}
+              >
+                <Folder size={14} />
+              </button>
+              <button
+                type="button"
+                title="Create new workflow file"
+                className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-blue-600"
+                onClick={() => {
+                  const folderId = folders[0]?.id;
+                  if (!folderId) return;
+                  const name = askName("New workflow name");
+                  if (name) onCreateWorkflow(name, folderId);
+                }}
+              >
+                <Plus size={15} />
+              </button>
+            </div>
           </div>
-        )}
-      </div>
 
-      <div className="border-t border-slate-100 p-3">
-        <div className="rounded-lg bg-slate-50 px-3 py-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-semibold text-slate-600">Workspace storage</span>
-            <span className="text-[9px] font-medium text-emerald-600">Synced locally</span>
+          <div className="shrink-0 px-3 pt-3">
+            <label className="flex h-8 items-center gap-2 rounded-md border border-slate-200 bg-slate-50 px-2.5 focus-within:border-blue-300 focus-within:bg-white">
+              <Search size={13} className="text-slate-400" />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search workflows..."
+                className="min-w-0 flex-1 bg-transparent text-[11px] text-slate-700 outline-none placeholder:text-slate-400"
+              />
+              {query && (
+                <button type="button" onClick={() => setQuery("")} className="text-[10px] text-slate-400 hover:text-slate-700">
+                  Clear
+                </button>
+              )}
+            </label>
           </div>
-          <p className="mt-1 text-[9px] leading-4 text-slate-400">{workflows.length} workflow files · Browser storage</p>
+
+          <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-3 pt-4">
+            <div className="mb-2 flex items-center justify-between px-2">
+              <span className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">Workspace</span>
+              <button
+                type="button"
+                onClick={() => {
+                  const name = askName("New workflow name");
+                  const folderId = folders[0]?.id;
+                  if (name && folderId) onCreateWorkflow(name, folderId);
+                }}
+                className="text-[10px] font-medium text-blue-600 hover:text-blue-700"
+              >
+                New flow
+              </button>
+            </div>
+            {folders.filter((folder) => folder.parentId === null).map((folder) => renderFolder(folder))}
+            {folders.length === 0 && (
+              <div className="px-3 py-8 text-center text-[11px] text-slate-400">
+                <Folder size={18} className="mx-auto mb-2 text-slate-300" />
+                No folders yet
+              </div>
+            )}
+          </div>
+
+          <div className="shrink-0 border-t border-slate-100 p-3">
+            <div className="rounded-lg bg-slate-50 px-3 py-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-semibold text-slate-600">Workspace storage</span>
+                <span className="text-[9px] font-medium text-emerald-600">Synced locally</span>
+              </div>
+              <p className="mt-1 text-[9px] leading-4 text-slate-400">{workflows.length} workflow files · Browser storage</p>
+            </div>
+          </div>
         </div>
-      </div>
-    </aside>
+      )}
+    </div>
   );
 }
