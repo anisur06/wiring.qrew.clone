@@ -5,19 +5,13 @@ import {
   NodeChangeset,
   addEdge,
   type Connection,
+  type XYPosition,
 } from "@xyflow/react";
 import {
-  Bell,
   Check,
-  ChevronDown,
-  ChevronRight,
   CircleHelp,
-  Cloud,
   Download,
   FileUp,
-  GitBranch,
-  LayoutDashboard,
-  MoreHorizontal,
   Plus,
   Rocket,
   Settings2,
@@ -129,6 +123,7 @@ export default function Home() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
   const [notice, setNotice] = useState<{ kind: "success" | "error" | "info"; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const addStateAtCenterRef = useRef<() => void>(() => {});
   const historyRef = useRef(new Map<string, CanvasHistory>());
   const dragSnapshotRef = useRef<CanvasDragSnapshot | null>(null);
 
@@ -194,7 +189,6 @@ export default function Home() {
   const edges = activeWorkflow?.edges ?? EMPTY_EDGES;
   const selectedNode = selection?.type === "node" ? nodes.find((node) => node.id === selection.id) ?? null : null;
   const selectedEdge = selection?.type === "edge" ? edges.find((edge) => edge.id === selection.id) ?? null : null;
-  const activeFolder = folders.find((folder) => folder.id === activeWorkflow?.folderId);
   const validationIssues = useMemo(
     () => (activeWorkflow ? validateWorkflow(nodes, edges) : []),
     [activeWorkflow, edges, nodes],
@@ -353,8 +347,21 @@ export default function Home() {
     }));
   }, [pushCanvasHistory, updateActiveWorkflow]);
 
+  const isValidConnection = useCallback((connection: Connection | TransitionFlowEdge) => {
+    if (!connection.source || !connection.target || connection.source === connection.target) return false;
+    return !edges.some((edge) =>
+      edge.source === connection.source &&
+      edge.target === connection.target &&
+      edge.sourceHandle === connection.sourceHandle &&
+      edge.targetHandle === connection.targetHandle,
+    );
+  }, [edges]);
+
   const onConnect = useCallback((connection: Connection) => {
-    pushCanvasHistory();
+    if (!connection.source || !connection.target || connection.source === connection.target) {
+      setNotice({ kind: "error", text: "Choose two different states to create a transition." });
+      return;
+    }
     const edge: TransitionFlowEdge = {
       ...connection,
       id: createId("transition"),
@@ -367,15 +374,21 @@ export default function Home() {
         event: "",
       },
     };
+    const nextEdges = addEdge(edge, edges);
+    if (nextEdges.length === edges.length) {
+      setNotice({ kind: "error", text: "That transition already exists." });
+      return;
+    }
+    pushCanvasHistory();
     updateActiveWorkflow((workflow) => ({
       ...workflow,
       published: false,
       edges: addEdge(edge, workflow.edges),
     }));
     setSelection({ type: "edge", id: edge.id });
-  }, [pushCanvasHistory, updateActiveWorkflow]);
+  }, [edges, pushCanvasHistory, updateActiveWorkflow]);
 
-  const addState = () => {
+  const addStateAtPosition = useCallback((position: XYPosition) => {
     if (!activeWorkflow) return;
     pushCanvasHistory();
     const id = createId("state");
@@ -383,12 +396,68 @@ export default function Home() {
     const node: StateFlowNode = {
       id,
       type: "state",
-      position: { x: 400, y: 40 + nodes.length * 145 },
+      position,
       data: { label: "New state", key: `new_state_${nextNumber}`, type: "intermediate", onEnterEvent: "" },
     };
     updateActiveWorkflow((workflow) => ({ ...workflow, published: false, nodes: [...workflow.nodes, node] }));
     setSelection({ type: "node", id });
-  };
+  }, [activeWorkflow, nodes.length, pushCanvasHistory, updateActiveWorkflow]);
+
+  const registerAddState = useCallback((addState: () => void) => {
+    addStateAtCenterRef.current = addState;
+  }, []);
+
+  const deleteEdge = useCallback((edgeId: string) => {
+    onEdgesChange(new EdgeChangeset([{ id: edgeId, type: "remove" }]));
+    setSelection(null);
+  }, [onEdgesChange]);
+
+  const insertNodeOnEdge = useCallback((edgeId: string) => {
+    const edge = edges.find((item) => item.id === edgeId);
+    const source = nodes.find((node) => node.id === edge?.source);
+    const target = nodes.find((node) => node.id === edge?.target);
+    if (!edge || !source || !target) return;
+
+    pushCanvasHistory();
+    const nodeId = createId("state");
+    const nextNumber = nodes.length + 1;
+    const node: StateFlowNode = {
+      id: nodeId,
+      type: "state",
+      position: {
+        x: (source.position.x + target.position.x) / 2,
+        y: (source.position.y + target.position.y) / 2,
+      },
+      data: { label: "New state", key: `new_state_${nextNumber}`, type: "intermediate", onEnterEvent: "" },
+    };
+    updateActiveWorkflow((workflow) => ({
+      ...workflow,
+      published: false,
+      nodes: [...workflow.nodes, node],
+      edges: workflow.edges.flatMap((current) => {
+        if (current.id !== edgeId) return [current];
+        return [
+          { ...current, target: nodeId, targetHandle: "target" },
+          {
+            id: createId("transition"),
+            type: "transition",
+            source: nodeId,
+            sourceHandle: "source",
+            target: current.target,
+            targetHandle: current.targetHandle,
+            animated: false,
+            data: {
+              label: "Continue",
+              triggerType: current.data?.triggerType ?? "manual",
+              allowedRoles: [...(current.data?.allowedRoles ?? ["tenant_owner", "office_manager", "staff"])],
+              event: "",
+            },
+          },
+        ];
+      }),
+    }));
+    setSelection({ type: "node", id: nodeId });
+  }, [edges, nodes, pushCanvasHistory, updateActiveWorkflow]);
 
   const autoLayout = () => {
     if (!activeWorkflow) return;
@@ -519,7 +588,7 @@ export default function Home() {
     }
     const issues = validateWorkflow(nodes, edges);
     if (issues.length) {
-      setNotice({ kind: "error", text: issues.join(" ") });
+      setNotice({ kind: "error", text: `Graph needs attention: ${issues[0]}` });
     } else {
       setNotice({ kind: "success", text: "Graph is valid — all states are reachable and a final state is defined." });
     }
@@ -529,7 +598,7 @@ export default function Home() {
     if (!activeWorkflow) return;
     const issues = validateWorkflow(nodes, edges);
     if (issues.length) {
-      setNotice({ kind: "error", text: `Fix validation issues before publishing. ${issues.join(" ")}` });
+      setNotice({ kind: "error", text: `Cannot publish yet: ${issues[0]}` });
       return;
     }
     updateActiveWorkflow((workflow) => ({ ...workflow, published: true }));
@@ -580,106 +649,10 @@ export default function Home() {
     }
   };
 
-  const folderPath = useMemo(() => {
-    if (!activeFolder) return [];
-    const path = [activeFolder.name];
-    let parentId = activeFolder.parentId;
-    while (parentId) {
-      const parent = folders.find((folder) => folder.id === parentId);
-      if (!parent) break;
-      path.unshift(parent.name);
-      parentId = parent.parentId;
-    }
-    return path;
-  }, [activeFolder, folders]);
-
   return (
     <main className="flex h-screen min-h-[620px] flex-col overflow-hidden bg-slate-50 text-slate-800">
-      <header className="z-20 flex h-[62px] shrink-0 items-center justify-between border-b border-slate-200 bg-white px-5">
-        <div className="flex min-w-0 items-center gap-5">
-          <a href="#" className="flex shrink-0 items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-gradient-to-br from-blue-500 to-indigo-600 text-white shadow-sm shadow-blue-200">
-              <Workflow size={17} strokeWidth={2.2} />
-            </span>
-            <span className="text-[13px] font-bold tracking-tight text-slate-800">QrewFlow</span>
-          </a>
-          <span className="h-6 w-px bg-slate-200" />
-          <div className="hidden min-w-0 items-center gap-2 sm:flex">
-            <button type="button" className="flex items-center gap-1.5 rounded px-2 py-1 text-[11px] font-medium text-slate-500 hover:bg-slate-50">
-              <LayoutDashboard size={13} />
-              Workflows
-              <ChevronDown size={12} />
-            </button>
-            <ChevronRight size={13} className="text-slate-300" />
-            <span className="truncate text-[11px] text-slate-500">{folderPath.join(" / ") || "Workspace"}</span>
-            <ChevronRight size={13} className="text-slate-300" />
-            <span className="truncate text-[11px] font-semibold text-slate-800">{activeWorkflow?.name ?? "No workflow selected"}</span>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
-          <div className={`hidden items-center gap-1.5 rounded-full px-2.5 py-1.5 sm:flex ${activeWorkflow?.published ? "bg-emerald-50" : "bg-amber-50"}`}>
-            <span className={`h-1.5 w-1.5 rounded-full ${activeWorkflow?.published ? "bg-emerald-500" : "bg-amber-500"}`} />
-            <span className={`text-[10px] font-semibold ${activeWorkflow?.published ? "text-emerald-700" : "text-amber-700"}`}>
-              {activeWorkflow?.published ? "Published" : "Draft"}
-            </span>
-            <span className="text-[10px] text-slate-400">v{activeWorkflow?.version ?? "1.0"}</span>
-          </div>
-          {activeWorkflow && (
-            <div
-              title={validationIssues[0] ?? "All states can reach a final state."}
-              className={`flex items-center gap-1.5 rounded-full px-2.5 py-1.5 ${
-                validationIssues.length ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"
-              }`}
-            >
-              <span className={`h-1.5 w-1.5 rounded-full ${validationIssues.length ? "bg-rose-500" : "bg-emerald-500"}`} />
-              <span className="text-[10px] font-semibold">{validationIssues.length ? "Warning" : "Ready"}</span>
-            </div>
-          )}
-          <div className="mx-1 hidden h-5 w-px bg-slate-200 md:block" />
-          <button type="button" title="Import workspace JSON" onClick={() => fileInputRef.current?.click()} className="icon-button hidden sm:flex">
-            <FileUp size={15} />
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            onChange={(event) => void importJson(event.target.files?.[0])}
-          />
-          <button type="button" title="Export workspace JSON" onClick={exportJson} className="icon-button hidden sm:flex">
-            <Download size={15} />
-          </button>
-          <button type="button" title="Notifications" className="icon-button hidden sm:flex">
-            <Bell size={15} />
-          </button>
-          <button
-            type="button"
-            title="Toggle light and dark mode"
-            aria-label="Toggle color theme"
-            onClick={toggleTheme}
-            className="icon-button"
-          >
-            <Sun size={15} className="theme-icon-light" />
-            <Moon size={15} className="theme-icon-dark" />
-          </button>
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-100 text-[10px] font-bold text-indigo-700">JD</div>
-        </div>
-      </header>
-
-      <div className="relative z-30 flex h-[58px] shrink-0 items-center justify-between border-b border-slate-200 bg-white px-5">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500">
-            <GitBranch size={16} />
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-[12px] font-semibold text-slate-800">{activeWorkflow?.name ?? "Choose a workflow"}</p>
-            <p className="mt-0.5 flex items-center gap-1 text-[9px] text-slate-400">
-              <Cloud size={10} />
-              Saved in this workspace
-            </p>
-          </div>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
+      <header className="z-20 flex h-[62px] shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4">
+        <div className="flex min-w-0 items-center gap-2">
           <FileExplorer
             folders={workspace.folders}
             workflows={workspace.workflows}
@@ -699,7 +672,7 @@ export default function Home() {
           <button
             type="button"
             disabled={!activeWorkflow}
-            onClick={addState}
+            onClick={() => addStateAtCenterRef.current()}
             className="flex h-8 items-center gap-1.5 rounded-md bg-blue-600 px-3 text-[10px] font-semibold text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus size={13} />
@@ -708,7 +681,7 @@ export default function Home() {
           <button
             type="button"
             onClick={validate}
-            className="hidden h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-[10px] font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 sm:flex"
+            className="hidden h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-[10px] font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 md:flex"
           >
             <ShieldCheck size={13} className="text-slate-400" />
             Validate graph
@@ -717,7 +690,7 @@ export default function Home() {
             type="button"
             disabled={!activeWorkflow}
             onClick={saveDraft}
-            className="hidden h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-[10px] font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 sm:flex"
+            className="hidden h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 text-[10px] font-semibold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50 md:flex"
           >
             Save draft
           </button>
@@ -731,11 +704,53 @@ export default function Home() {
             <span className="hidden sm:inline">Publish workflow</span>
             <span className="sm:hidden">Publish</span>
           </button>
-          <button type="button" title="More actions" onClick={exportJson} className="icon-button">
-            <MoreHorizontal size={16} />
-          </button>
         </div>
-      </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <div className={`hidden items-center gap-1.5 rounded-full px-2.5 py-1.5 sm:flex ${activeWorkflow?.published ? "bg-emerald-50" : "bg-amber-50"}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${activeWorkflow?.published ? "bg-emerald-500" : "bg-amber-500"}`} />
+            <span className={`text-[10px] font-semibold ${activeWorkflow?.published ? "text-emerald-700" : "text-amber-700"}`}>
+              {activeWorkflow?.published ? "Published" : "Draft"}
+            </span>
+            <span className="text-[10px] text-slate-400">v{activeWorkflow?.version ?? "1.0"}</span>
+          </div>
+          {activeWorkflow && (
+            <div
+              title={validationIssues[0] ?? "All states can reach a final state."}
+              className={`hidden items-center gap-1.5 rounded-full px-2.5 py-1.5 lg:flex ${
+                validationIssues.length ? "bg-rose-50 text-rose-700" : "bg-emerald-50 text-emerald-700"
+              }`}
+            >
+              <span className={`h-1.5 w-1.5 rounded-full ${validationIssues.length ? "bg-rose-500" : "bg-emerald-500"}`} />
+              <span className="text-[10px] font-semibold">{validationIssues.length ? "Warning" : "Ready"}</span>
+            </div>
+          )}
+          <div className="mx-1 hidden h-5 w-px bg-slate-200 sm:block" />
+          <button type="button" title="Import workspace JSON" onClick={() => fileInputRef.current?.click()} className="icon-button hidden sm:flex">
+            <FileUp size={15} />
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            onChange={(event) => void importJson(event.target.files?.[0])}
+          />
+          <button type="button" title="Export workspace JSON" onClick={exportJson} className="icon-button hidden sm:flex">
+            <Download size={15} />
+          </button>
+          <button
+            type="button"
+            title="Toggle light and dark mode"
+            aria-label="Toggle color theme"
+            onClick={toggleTheme}
+            className="icon-button"
+          >
+            <Sun size={15} className="theme-icon-light" />
+            <Moon size={15} className="theme-icon-dark" />
+          </button>
+          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-100 text-[10px] font-bold text-indigo-700">JD</div>
+        </div>
+      </header>
 
       <section className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_320px] max-[1100px]:grid-cols-[minmax(0,1fr)_300px] max-[850px]:grid-cols-1">
         <div className="relative min-h-0 min-w-0 bg-[#f7f8fb]">
@@ -749,13 +764,19 @@ export default function Home() {
               onNodesChange={onNodesChange}
               onEdgesChange={onEdgesChange}
               onConnect={onConnect}
+              isValidConnection={isValidConnection}
               onNodeClick={handleNodeClick}
               onEdgeClick={handleEdgeClick}
               onSelectionChange={handleSelectionChange}
+              selectedNodeId={selectedNode?.id ?? null}
               onPaneClick={clearSelection}
               onNodeDragStart={beginCanvasDrag}
               onNodeDragStop={finishCanvasDrag}
               onAutoLayout={autoLayout}
+              onAddState={addStateAtPosition}
+              onRegisterAddState={registerAddState}
+              onDeleteEdge={deleteEdge}
+              onInsertNodeOnEdge={insertNodeOnEdge}
             />
           ) : (
             <div className="flex h-full flex-col items-center justify-center text-center">
@@ -773,9 +794,26 @@ export default function Home() {
               </button>
             </div>
           )}
-          {notice && (
-            <div className={`absolute bottom-5 left-1/2 z-20 flex max-w-[90%] -translate-x-1/2 items-start gap-2 rounded-lg border px-3 py-2.5 text-[10px] leading-4 shadow-lg ${
-              notice.kind === "error" ? "border-rose-200 bg-white text-rose-700" : notice.kind === "success" ? "border-emerald-200 bg-white text-emerald-700" : "border-slate-200 bg-white text-slate-600"
+          {notice?.kind === "error" && (
+            <div className="pointer-events-none absolute inset-0 z-40 grid place-items-center p-4">
+              <div role="alert" className="pointer-events-auto flex max-w-md items-start gap-3 rounded-xl border border-rose-200 bg-white px-5 py-4 text-[12px] leading-5 text-rose-800 shadow-2xl">
+                <CircleHelp size={17} className="mt-0.5 shrink-0 text-rose-500" />
+                <div className="min-w-0 flex-1">
+                  <p>{notice.text}</p>
+                  <button
+                    type="button"
+                    onClick={() => setNotice(null)}
+                    className="mt-3 rounded-md border border-rose-200 px-3 py-1.5 text-[10px] font-semibold text-rose-700 transition hover:bg-rose-50"
+                  >
+                    Ignore
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+          {notice && notice.kind !== "error" && (
+            <div role="status" className={`absolute bottom-5 left-1/2 z-20 flex max-w-[90%] -translate-x-1/2 items-start gap-2 rounded-lg border px-3 py-2.5 text-[10px] leading-4 shadow-lg ${
+              notice.kind === "success" ? "border-emerald-200 bg-white text-emerald-700" : "border-slate-200 bg-white text-slate-600"
             }`}>
               {notice.kind === "success" ? <Check size={13} className="mt-0.5 shrink-0" /> : <CircleHelp size={13} className="mt-0.5 shrink-0" />}
               <span>{notice.text}</span>
