@@ -148,4 +148,4 @@ Get-ChildItem qrewflow-app/out -Force | ForEach-Object {
 }
 ```
 
-The `.github/workflows/pages.yml` workflow builds the QrewFlow export with the repository-specific asset path, combines it with the main site, and deploys the result whenever `main` is pushed. In the new repository's **Settings → Pages**, set the source to **GitHub Actions**. The combined site will be available at `https://anisur06.github.io/wiring.qrew.clone/`.
+The `.github/workflows/pages.yml` workflow enables GitHub Pages, builds the QrewFlow export with the repository-specific asset path, combines it with the main site, and deploys the result whenever `main` is pushed. If GitHub blocks automatic enablement, set the source to **GitHub Actions** in **Settings → Pages**. The combined site will be available at `https://anisur06.github.io/wiring.qrew.clone/`.
