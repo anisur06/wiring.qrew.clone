@@ -4,7 +4,7 @@ import type {
   TransitionFlowEdge,
   WorkflowDatabaseExport,
   WorkflowWorkspace,
-} from "@/types/workflow";
+} from "@/features/qrewflow/types/workflow";
 
 const state = (
   id: string,

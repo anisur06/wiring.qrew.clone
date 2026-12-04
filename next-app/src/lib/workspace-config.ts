@@ -1,5 +1,5 @@
 import type { DataStore } from "./data-store";
-import { DEFAULT_CONTEXT_IDS, routes } from "./routes";
+import { DEFAULT_CONTEXT_IDS, routes, withBasePath } from "./routes";
 import type {
   Department,
   IconName,
@@ -471,7 +471,7 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
     return {
       brandHome: "platform",
       brandHref: routes.landing(),
-      logoImg: "/assets/logo.png",
+      logoImg: withBasePath("/assets/logo.png"),
       logoText: "Q",
       logoBg: "transparent",
       brandName: "Qrew",
@@ -638,6 +638,12 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
           href: routes.officeConfig(tenantId, officeId, "overview"),
           icon: "overview",
           active: view === "overview",
+        },
+        {
+          label: "Workflows",
+          href: routes.officeConfig(tenantId, officeId, "workflows"),
+          icon: "layers",
+          active: view === "workflows" || view === "qrewflow",
         },
         {
           label: "Invoice Templates",
@@ -860,7 +866,7 @@ export function getSidebarConfig(ctx: WorkspaceRuntimeContext): SidebarConfig {
   return {
     brandHome: "platform",
     brandHref: routes.landing(),
-    logoImg: "/assets/logo.png",
+    logoImg: withBasePath("/assets/logo.png"),
     logoText: "Q",
     logoBg: "transparent",
     brandName: "Qrew",

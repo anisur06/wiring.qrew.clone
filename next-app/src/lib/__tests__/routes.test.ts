@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapHashToPath, parseRouteFromPathname, routes } from "../routes";
+import { getWorkspacePageTitle, mapHashToPath, parseRouteFromPathname, routes } from "../routes";
 
 describe("App Router paths & legacy hash mapping", () => {
   it("parses workspace, context IDs, and view names from Next.js pathnames", () => {
@@ -37,6 +37,10 @@ describe("App Router paths & legacy hash mapping", () => {
     expect(mapHashToPath("#office-config/invoice-templates")).toBe(
       routes.officeConfig("ten_sst", "off_ctg_port", "invoice-templates")
     );
+    expect(mapHashToPath("#office-config/workflows")).toBe(
+      routes.officeConfig("ten_sst", "off_ctg_port", "workflows")
+    );
+    expect(getWorkspacePageTitle("office-config", "workflows")).toBeNull();
     expect(mapHashToPath("#profile?tab=security&ws=tenant")).toBe(
       routes.profile("security", "tenant")
     );

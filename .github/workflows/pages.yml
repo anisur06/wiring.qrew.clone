@@ -1,4 +1,4 @@
-name: Deploy combined site to GitHub Pages
+name: Deploy Next.js site to GitHub Pages
 
 on:
   push:
@@ -27,32 +27,29 @@ jobs:
         with:
           enablement: true
 
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: qrewflow-app/package-lock.json
+          cache: pnpm
+          cache-dependency-path: next-app/pnpm-lock.yaml
 
-      - name: Build QrewFlow static export
-        working-directory: qrewflow-app
-        env:
-          QREWFLOW_BASE_PATH: /wiring.qrew.clone/qrewflow
+      - name: Install dependencies and build Next.js static export
+        working-directory: next-app
         run: |
-          npm ci
-          npm run build
-
-      - name: Assemble website
-        run: |
-          mkdir -p _site/qrewflow
-          cp -R assets core interfaces styles wireframe index.html _site/
-          cp -R qrewflow-app/out/. _site/qrewflow/
-          touch _site/.nojekyll
+          pnpm install --frozen-lockfile
+          pnpm run build
+          touch out/.nojekyll
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: next-app/out
 
   deploy:
     environment:

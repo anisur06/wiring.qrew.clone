@@ -2,8 +2,8 @@
 
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import { memo } from "react";
-import { useCanvasInteraction } from "@/components/CanvasInteractionContext";
-import type { StateFlowNode } from "@/types/workflow";
+import { useCanvasInteraction } from "@/features/qrewflow/components/CanvasInteractionContext";
+import type { StateFlowNode } from "@/features/qrewflow/types/workflow";
 
 const stateStyles = {
   initial: {

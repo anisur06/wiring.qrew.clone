@@ -7,7 +7,7 @@ import { useTheme } from "@/components/providers/ThemeProvider";
 import { HashRedirectShim } from "@/components/shell/HashRedirectShim";
 import { DEMO_PERSONAS_ENABLED, useOpenPersonaModal } from "@/components/shell/PersonaModal";
 import { QrewIcon } from "@/components/ui/Icons";
-import { DEFAULT_CONTEXT_IDS, routes } from "@/lib/routes";
+import { DEFAULT_CONTEXT_IDS, routes, withBasePath } from "@/lib/routes";
 
 export function PlatformLandingView() {
   const { setShellFlags, toggleTheme, resolvedDark } = useTheme();
@@ -29,7 +29,7 @@ export function PlatformLandingView() {
               <Link href={routes.landing()} className="landing-brand">
                 <div className="landing-brand-logo has-img">
                   <Image
-                    src="/assets/logo.png"
+                    src={withBasePath("/assets/logo.png")}
                     alt="Qrew"
                     width={32}
                     height={32}

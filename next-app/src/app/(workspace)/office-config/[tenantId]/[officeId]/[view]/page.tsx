@@ -2,6 +2,7 @@ import React, { Suspense } from "react";
 import { RouteSuspenseFallback } from "@/components/shell/RouteSuspenseFallback";
 import { BlankTitledPage } from "@/components/ui/Badges";
 import { InvoiceTemplatesView } from "@/features/office-config/InvoiceTemplatesView";
+import { QrewFlowView } from "@/features/qrewflow/QrewFlowView";
 import { getWorkspacePageTitle, WORKSPACE_BLANK_TITLES } from "@/lib/routes";
 
 const STATIC_OFFICE_PARAMS = [
@@ -12,7 +13,12 @@ const STATIC_OFFICE_PARAMS = [
 ];
 
 export function generateStaticParams() {
-  const views = [...Object.keys(WORKSPACE_BLANK_TITLES["office-config"]), "invoice-templates"];
+  const views = [
+    ...Object.keys(WORKSPACE_BLANK_TITLES["office-config"]),
+    "invoice-templates",
+    "workflows",
+    "qrewflow",
+  ];
   return STATIC_OFFICE_PARAMS.flatMap(({ tenantId, officeId }) =>
     views.map((view) => ({ tenantId, officeId, view }))
   );
@@ -24,6 +30,10 @@ async function OfficeConfigViewContent({
   params: Promise<{ tenantId: string; officeId: string; view: string }>;
 }) {
   const { tenantId, officeId, view } = await params;
+
+  if (view === "workflows" || view === "qrewflow") {
+    return <QrewFlowView />;
+  }
 
   if (view === "invoice-templates") {
     return <InvoiceTemplatesView officeId={officeId} tenantId={tenantId} />;

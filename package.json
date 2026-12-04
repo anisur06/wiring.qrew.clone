@@ -1,12 +1,13 @@
 {
   "name": "wiring.qrew",
   "version": "1.0.0",
-  "description": "Enterprise multi-tenant management and hierarchical access-control platform wireframe",
-  "main": "index.html",
+  "description": "Enterprise multi-tenant management and hierarchical access-control platform",
+  "main": "next-app/package.json",
   "scripts": {
-    "start": "node scripts/serve-local.js",
-    "dev": "node scripts/serve-local.js",
-    "serve": "node scripts/serve-local.js"
+    "dev": "node scripts/serve-local.js dev",
+    "build": "node scripts/serve-local.js build",
+    "start": "node scripts/serve-local.js start",
+    "serve": "node scripts/serve-local.js start"
   },
   "keywords": [],
   "author": "",

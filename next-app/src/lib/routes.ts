@@ -1,5 +1,13 @@
 import type { WorkspaceId } from "./types";
 
+const BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH || "").replace(/\/+$/, "");
+
+export function withBasePath(path: string): string {
+  if (!path) return BASE_PATH || "/";
+  const normalized = path.startsWith("/") ? path : `/${path}`;
+  return `${BASE_PATH}${normalized}`;
+}
+
 export const DEFAULT_CONTEXT_IDS = {
   tenantId: "ten_sst",
   officeId: "off_ctg_port",
@@ -75,7 +83,12 @@ export function getWorkspacePageTitle(workspace: WorkspaceId, view: string): str
   if (workspace === "office-admin") {
     return "Overview";
   }
-  if (workspace === "office-config" && view !== "invoice-templates") {
+  if (
+    workspace === "office-config" &&
+    view !== "invoice-templates" &&
+    view !== "workflows" &&
+    view !== "qrewflow"
+  ) {
     return "Overview";
   }
   if (workspace === "tenant-super-admin") {

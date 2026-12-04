@@ -11,8 +11,8 @@ import {
 } from "@xyflow/react";
 import { LockKeyhole, Plus, Trash2 } from "lucide-react";
 import { memo, useMemo } from "react";
-import { useCanvasInteraction } from "@/components/CanvasInteractionContext";
-import type { TransitionFlowEdge } from "@/types/workflow";
+import { useCanvasInteraction } from "@/features/qrewflow/components/CanvasInteractionContext";
+import type { TransitionFlowEdge } from "@/features/qrewflow/types/workflow";
 
 const TransitionEdge = memo(function TransitionEdge(props: EdgeProps<TransitionFlowEdge>) {
   const {

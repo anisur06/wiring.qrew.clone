@@ -16,39 +16,38 @@ import {
   FileUp,
   HelpCircle,
   Pencil,
+  Play,
   Plus,
   Redo2,
   Rocket,
   Settings2,
   ShieldCheck,
-  Sun,
-  Moon,
-  Play,
   Trash2,
   Undo2,
   Workflow,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import WorkflowPreviewModal from "@/components/WorkflowPreviewModal";
-import WorkflowCanvas from "@/components/WorkflowCanvas";
+import { useTheme } from "@/components/providers/ThemeProvider";
+import { useAppShell } from "@/components/shell/AppShell";
+import WorkflowCanvas from "@/features/qrewflow/components/WorkflowCanvas";
+import WorkflowPreviewModal from "@/features/qrewflow/components/WorkflowPreviewModal";
 import {
   deserializeWorkspace,
   initialWorkspace,
   layoutWorkflow,
   serializeWorkspace,
   validateWorkflow,
-} from "@/lib/workflow";
+} from "@/features/qrewflow/lib/workflow";
 import type {
   StateFlowNode,
   StateNodeData,
   TransitionFlowEdge,
   WorkflowFile,
   WorkflowWorkspace,
-} from "@/types/workflow";
+} from "@/features/qrewflow/types/workflow";
 
 const STORAGE_KEY = "qrewflow-workspace-v1";
 const LEGACY_STORAGE_KEY = "orbit-workflow-workspace-v1";
-const THEME_STORAGE_KEY = "qrewflow-theme";
 const EMPTY_NODES: StateFlowNode[] = [];
 const EMPTY_EDGES: TransitionFlowEdge[] = [];
 
@@ -127,13 +126,16 @@ function newWorkflow(id: string, name: string, folderId: string): WorkflowFile {
   };
 }
 
-export default function Home() {
+export function QrewFlowView() {
+  const { resolvedDark } = useTheme();
+  const { setStudioMode } = useAppShell();
+  const theme: "light" | "dark" = resolvedDark ? "dark" : "light";
+
   const [workspace, setWorkspace] = useState<WorkflowWorkspace>(initialWorkspace);
   const [activeWorkflowId, setActiveWorkflowId] = useState(initialWorkspace.workflows[0]?.id ?? "");
   const [view, setView] = useState<"table" | "editor">("table");
   const [selection, setSelection] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
-  const [theme, setTheme] = useState<"light" | "dark">("light");
   const [notice, setNotice] = useState<{ kind: "success" | "error" | "info"; text: string } | null>(null);
   const [tutorialOpen, setTutorialOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -146,26 +148,19 @@ export default function Home() {
   const dragSnapshotRef = useRef<CanvasDragSnapshot | null>(null);
 
   useEffect(() => {
+    setStudioMode(true);
+    return () => {
+      setStudioMode(false);
+    };
+  }, [setStudioMode]);
+
+  useEffect(() => {
     const history = historyRef.current.get(activeWorkflowId);
     setHistoryAvailability({
       canUndo: Boolean(history?.past.length),
       canRedo: Boolean(history?.future.length),
     });
   }, [activeWorkflowId, historyRevision]);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try {
-        const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
-        const initialTheme = savedTheme === "dark" ? "dark" : "light";
-        document.documentElement.dataset.theme = initialTheme;
-        setTheme(initialTheme);
-      } catch (error) {
-        console.error("Could not restore the Workflows theme preference.", error);
-      }
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -636,19 +631,6 @@ export default function Home() {
     setNotice({ kind: "success", text: "Workspace JSON exported." });
   };
 
-  const toggleTheme = () => {
-    const root = document.documentElement;
-    const nextTheme = root.dataset.theme === "dark" ? "light" : "dark";
-    root.dataset.theme = nextTheme;
-    setTheme(nextTheme);
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
-    } catch (error) {
-      console.error("Could not save the Workflows theme preference.", error);
-      setNotice({ kind: "error", text: "Theme changed, but the preference could not be saved." });
-    }
-  };
-
   const importJson = async (file?: File) => {
     if (!file) return;
     try {
@@ -668,7 +650,10 @@ export default function Home() {
   };
 
   return (
-    <main className="flex h-screen min-h-[620px] flex-col overflow-hidden bg-slate-50 text-slate-800">
+    <div
+      className="qrewflow-root flex h-full min-h-0 w-full flex-col overflow-hidden bg-slate-50 text-slate-800"
+      data-qrewflow-theme={theme}
+    >
       <header className="z-20 flex h-[62px] shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4">
         <div className="flex min-w-0 items-center gap-2">
           {view === "editor" ? (
@@ -822,16 +807,6 @@ export default function Home() {
               <Plus size={13} /> New workflow
             </button>
           )}
-          <button
-            type="button"
-            title="Toggle light and dark mode"
-            aria-label="Toggle color theme"
-            onClick={toggleTheme}
-            className="icon-button"
-          >
-            <Sun size={15} className="theme-icon-light" />
-            <Moon size={15} className="theme-icon-dark" />
-          </button>
         </div>
       </header>
 
@@ -944,80 +919,80 @@ export default function Home() {
           </div>
         </section>
       ) : (
-      <section className="grid min-h-0 flex-1 grid-cols-1">
-        <div className="relative min-h-0 min-w-0 bg-[#f7f8fb]">
-          {activeWorkflow ? (
-            <WorkflowCanvas
-              key={activeWorkflow.id}
-              workflowId={activeWorkflow.id}
-              theme={theme}
-              nodes={nodes}
-              edges={edges}
-              onNodesChange={onNodesChange}
-              onEdgesChange={onEdgesChange}
-              onConnect={onConnect}
-              isValidConnection={isValidConnection}
-              onNodeClick={handleNodeClick}
-              onUpdateNodeData={updateNode}
-              onEdgeClick={handleEdgeClick}
-              onSelectionChange={handleSelectionChange}
-              selectedNodeId={selectedNode?.id ?? null}
-              onPaneClick={clearSelection}
-              onNodeDragStart={beginCanvasDrag}
-              onNodeDragStop={finishCanvasDrag}
-              onAutoLayout={autoLayout}
-              onAddState={addStateAtPosition}
-              onRegisterAddState={registerAddState}
-              onDeleteEdge={deleteEdge}
-              onDeleteNode={(id) => {
-                onNodesChange(new NodeChangeset([{ id, type: "remove" }]));
-                setSelection(null);
-              }}
-              onInsertNodeOnEdge={insertNodeOnEdge}
-            />
-          ) : (
-            <div className="flex h-full flex-col items-center justify-center text-center">
-              <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-500">
-                <Workflow size={25} />
+        <section className="grid min-h-0 flex-1 grid-cols-1">
+          <div className="relative min-h-0 min-w-0 bg-[#f7f8fb]">
+            {activeWorkflow ? (
+              <WorkflowCanvas
+                key={activeWorkflow.id}
+                workflowId={activeWorkflow.id}
+                theme={theme}
+                nodes={nodes}
+                edges={edges}
+                onNodesChange={onNodesChange}
+                onEdgesChange={onEdgesChange}
+                onConnect={onConnect}
+                isValidConnection={isValidConnection}
+                onNodeClick={handleNodeClick}
+                onUpdateNodeData={updateNode}
+                onEdgeClick={handleEdgeClick}
+                onSelectionChange={handleSelectionChange}
+                selectedNodeId={selectedNode?.id ?? null}
+                onPaneClick={clearSelection}
+                onNodeDragStart={beginCanvasDrag}
+                onNodeDragStop={finishCanvasDrag}
+                onAutoLayout={autoLayout}
+                onAddState={addStateAtPosition}
+                onRegisterAddState={registerAddState}
+                onDeleteEdge={deleteEdge}
+                onDeleteNode={(id) => {
+                  onNodesChange(new NodeChangeset([{ id, type: "remove" }]));
+                  setSelection(null);
+                }}
+                onInsertNodeOnEdge={insertNodeOnEdge}
+              />
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center text-center">
+                <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-500">
+                  <Workflow size={25} />
+                </div>
+                <h2 className="text-sm font-semibold text-slate-700">Your workspace is ready</h2>
+                <p className="mt-1 max-w-xs text-[11px] leading-5 text-slate-400">Create a folder and workflow to start designing a lifecycle.</p>
+                <button
+                  type="button"
+                  onClick={createWorkflowFromTable}
+                  className="mt-4 flex h-8 items-center gap-1.5 rounded-md bg-blue-600 px-3 text-[10px] font-semibold text-white hover:bg-blue-700"
+                >
+                  <Plus size={13} /> Create a workflow
+                </button>
               </div>
-              <h2 className="text-sm font-semibold text-slate-700">Your workspace is ready</h2>
-              <p className="mt-1 max-w-xs text-[11px] leading-5 text-slate-400">Create a folder and workflow to start designing a lifecycle.</p>
-              <button
-                type="button"
-                onClick={createWorkflowFromTable}
-                className="mt-4 flex h-8 items-center gap-1.5 rounded-md bg-blue-600 px-3 text-[10px] font-semibold text-white hover:bg-blue-700"
-              >
-                <Plus size={13} /> Create a workflow
-              </button>
-            </div>
-          )}
-          {notice?.kind === "error" && (
-            <div className="pointer-events-none absolute inset-0 z-40 grid place-items-center p-4">
-              <div role="alert" className="pointer-events-auto flex max-w-md items-start gap-3 rounded-xl border border-rose-200 bg-white px-5 py-4 text-[12px] leading-5 text-rose-800 shadow-2xl">
-                <CircleHelp size={17} className="mt-0.5 shrink-0 text-rose-500" />
-                <div className="min-w-0 flex-1">
-                  <p>{notice.text}</p>
-                  <button
-                    type="button"
-                    onClick={() => setNotice(null)}
-                    className="mt-3 rounded-md border border-rose-200 px-3 py-1.5 text-[10px] font-semibold text-rose-700 transition hover:bg-rose-50"
-                  >
-                    Ignore
-                  </button>
+            )}
+            {notice?.kind === "error" && (
+              <div className="pointer-events-none absolute inset-0 z-40 grid place-items-center p-4">
+                <div role="alert" className="pointer-events-auto flex max-w-md items-start gap-3 rounded-xl border border-rose-200 bg-white px-5 py-4 text-[12px] leading-5 text-rose-800 shadow-2xl">
+                  <CircleHelp size={17} className="mt-0.5 shrink-0 text-rose-500" />
+                  <div className="min-w-0 flex-1">
+                    <p>{notice.text}</p>
+                    <button
+                      type="button"
+                      onClick={() => setNotice(null)}
+                      className="mt-3 rounded-md border border-rose-200 px-3 py-1.5 text-[10px] font-semibold text-rose-700 transition hover:bg-rose-50"
+                    >
+                      Ignore
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
-          {notice && notice.kind !== "error" && (
-            <div role="status" className={`absolute bottom-5 left-1/2 z-20 flex max-w-[90%] -translate-x-1/2 items-start gap-2 rounded-lg border px-3 py-2.5 text-[10px] leading-4 shadow-lg ${
-              notice.kind === "success" ? "border-emerald-200 bg-white text-emerald-700" : "border-slate-200 bg-white text-slate-600"
-            }`}>
-              {notice.kind === "success" ? <Check size={13} className="mt-0.5 shrink-0" /> : <CircleHelp size={13} className="mt-0.5 shrink-0" />}
-              <span>{notice.text}</span>
-            </div>
-          )}
-        </div>
-      </section>
+            )}
+            {notice && notice.kind !== "error" && (
+              <div role="status" className={`absolute bottom-5 left-1/2 z-20 flex max-w-[90%] -translate-x-1/2 items-start gap-2 rounded-lg border px-3 py-2.5 text-[10px] leading-4 shadow-lg ${
+                notice.kind === "success" ? "border-emerald-200 bg-white text-emerald-700" : "border-slate-200 bg-white text-slate-600"
+              }`}>
+                {notice.kind === "success" ? <Check size={13} className="mt-0.5 shrink-0" /> : <CircleHelp size={13} className="mt-0.5 shrink-0" />}
+                <span>{notice.text}</span>
+              </div>
+            )}
+          </div>
+        </section>
       )}
 
       {previewOpen && activeWorkflow && (
@@ -1032,7 +1007,7 @@ export default function Home() {
 
       {runWarningOpen && (
         <div
-          className="fixed inset-0 z-[130] grid place-items-center bg-slate-950/45 p-4"
+          className="fixed inset-0 z-[1130] grid place-items-center bg-slate-950/45 p-4"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setRunWarningOpen(false);
           }}
@@ -1078,7 +1053,7 @@ export default function Home() {
 
       {tutorialOpen && (
         <div
-          className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/30 p-4"
+          className="fixed inset-0 z-[1100] grid place-items-center bg-slate-950/30 p-4"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setTutorialOpen(false);
           }}
@@ -1130,6 +1105,6 @@ export default function Home() {
           <button type="button" className="flex items-center gap-1 hover:text-slate-700"><CircleHelp size={11} /> Help</button>
         </div>
       </footer>
-    </main>
+    </div>
   );
 }

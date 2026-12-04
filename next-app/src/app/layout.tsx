@@ -2,14 +2,17 @@ import type { Metadata } from "next";
 import { StoreProvider } from "@/components/providers/StoreProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { UiFeedbackProvider } from "@/components/providers/UiFeedbackProvider";
+import { withBasePath } from "@/lib/routes";
 import "./globals.css";
+
+const BASE_PATH = (process.env.NEXT_PUBLIC_BASE_PATH || "").replace(/\/+$/, "");
 
 export const metadata: Metadata = {
   title: "Qrew — Multi-Tenant Access Control Platform",
   description:
     "Enterprise multi-tenant management and hierarchical access-control platform.",
   icons: {
-    icon: "/assets/logo.png",
+    icon: withBasePath("/assets/logo.png"),
   },
 };
 
@@ -44,7 +47,12 @@ const ANTI_FOWC_SCRIPT = `
         root.style.colorScheme = 'light';
       }
 
-      var p = (window.location.pathname || '/').replace(/\\/+$/, '') || '/';
+      var bp = ${JSON.stringify(BASE_PATH)};
+      var rawPath = window.location.pathname || '/';
+      if (bp && (rawPath === bp || rawPath.indexOf(bp + '/') === 0)) {
+        rawPath = rawPath.slice(bp.length) || '/';
+      }
+      var p = rawPath.replace(/\\/+$/, '') || '/';
       var seg = p === '/' ? '' : decodeURIComponent(p.slice(1).split('/')[0] || '');
       var ws = 'platform';
       if (!seg) {

@@ -1,7 +1,14 @@
-@import "../styles/tokens.css";
-@import "../styles/shell.css";
-@import "../styles/components.css";
-@import "../styles/landing.css";
-@import "../styles/department.css";
-@import "../styles/member.css";
-@import "../styles/office-config.css";
+@layer theme, base, components, utilities;
+
+@import "tailwindcss/theme.css" layer(theme);
+
+@import "../styles/tokens.css" layer(base);
+@import "../styles/shell.css" layer(base);
+@import "../styles/components.css" layer(base);
+@import "../styles/landing.css" layer(base);
+@import "../styles/department.css" layer(base);
+@import "../styles/member.css" layer(base);
+@import "../styles/office-config.css" layer(base);
+
+@import "tailwindcss/utilities.css" source("../features/qrewflow");
+@import "../features/qrewflow/qrewflow.css";

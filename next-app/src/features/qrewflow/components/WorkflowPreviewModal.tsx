@@ -2,8 +2,8 @@
 
 import { Play, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { layoutWorkflow } from "@/lib/workflow";
-import type { StateFlowNode, TransitionFlowEdge } from "@/types/workflow";
+import { layoutWorkflow } from "@/features/qrewflow/lib/workflow";
+import type { StateFlowNode, TransitionFlowEdge } from "@/features/qrewflow/types/workflow";
 
 const NODE_WIDTH = 240;
 const NODE_HEIGHT = 86;
@@ -80,7 +80,7 @@ export default function WorkflowPreviewModal({
 
   return (
     <div
-      className="fixed inset-0 z-[120] grid place-items-center bg-slate-950/50 p-3 sm:p-5"
+      className="fixed inset-0 z-[1120] grid place-items-center bg-slate-950/50 p-3 sm:p-5"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}

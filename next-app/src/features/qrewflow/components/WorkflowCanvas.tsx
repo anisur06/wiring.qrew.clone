@@ -17,11 +17,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CanvasInteractionContext,
   type PendingConnectionSource,
-} from "@/components/CanvasInteractionContext";
-import StateNode from "@/components/StateNode";
-import TransitionEdge from "@/components/TransitionEdge";
-import { slugify } from "@/lib/workflow";
-import type { StateFlowNode, StateNodeData, StateType, TransitionFlowEdge } from "@/types/workflow";
+} from "@/features/qrewflow/components/CanvasInteractionContext";
+import StateNode from "@/features/qrewflow/components/StateNode";
+import TransitionEdge from "@/features/qrewflow/components/TransitionEdge";
+import { slugify } from "@/features/qrewflow/lib/workflow";
+import type { StateFlowNode, StateNodeData, StateType, TransitionFlowEdge } from "@/features/qrewflow/types/workflow";
 
 const nodeTypes = { state: StateNode };
 const edgeTypes = { transition: TransitionEdge };

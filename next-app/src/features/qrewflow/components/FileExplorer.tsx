@@ -15,7 +15,7 @@ import {
   Trash2,
   Workflow,
 } from "lucide-react";
-import type { WorkflowFile, WorkflowFolder } from "@/types/workflow";
+import type { WorkflowFile, WorkflowFolder } from "@/features/qrewflow/types/workflow";
 
 interface FileExplorerProps {
   folders: WorkflowFolder[];
