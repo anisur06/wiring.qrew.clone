@@ -38,6 +38,7 @@ export interface WorkflowFile {
   name: string;
   version: string;
   published: boolean;
+  updatedAt?: string;
   nodes: StateFlowNode[];
   edges: TransitionFlowEdge[];
 }
@@ -60,6 +61,7 @@ export interface WorkflowDatabaseExport {
     name: string;
     version: string;
     status: "draft" | "published";
+    updated_at?: string;
   }>;
   workflow_states: Array<{
     id: string;

@@ -50,9 +50,9 @@
               <span class="nav-icon">${QrewUI.getIcon('overview')}</span>
               <span class="nav-label">Overview</span>
             </a>
-            <a class="nav-item ${view === 'qrewflow' ? 'active' : ''}" href="#office-config/qrewflow?tenantId=${tenantId}&officeId=${officeId}">
+            <a class="nav-item ${view === 'workflows' || view === 'qrewflow' ? 'active' : ''}" href="#office-config/workflows?tenantId=${tenantId}&officeId=${officeId}">
               <span class="nav-icon">${QrewUI.getIcon('layers')}</span>
-              <span class="nav-label">QrewFlow</span>
+              <span class="nav-label">Workflows</span>
             </a>
 
             <div class="nav-divider"></div>
@@ -91,7 +91,7 @@
       const officeId = (ctx && ctx.params && ctx.params.officeId) || (ctx && ctx.office && ctx.office.id) || Qrew.state.currentOfficeId;
       const tenantId = (ctx && ctx.params && ctx.params.tenantId) || (ctx && ctx.tenant && ctx.tenant.id) || Qrew.state.currentTenantId;
 
-      if (view !== 'invoice-templates' && view !== 'qrewflow') {
+      if (view !== 'invoice-templates' && view !== 'qrewflow' && view !== 'workflows') {
         if (Qrew.dom && Qrew.dom.mainContent) {
           Qrew.dom.mainContent.classList.remove('studio-mode');
         }
@@ -102,14 +102,15 @@
           Qrew.renderBlankTitledPage('Overview');
           return;
         }
+        case 'workflows':
         case 'qrewflow': {
-          const workflowBuilderSrc = './qrewflow/';
+          const workflowBuilderSrc = './qrewflow/?v=run-title-contrast-20261204';
           Qrew.dom.mainContent.classList.add('studio-mode');
           Qrew.dom.mainContent.innerHTML = `
             <iframe
               class="office-config-qrewflow-frame"
               src="${workflowBuilderSrc}"
-              title="QrewFlow workflow builder"
+              title="Workflows editor"
               allow="clipboard-read; clipboard-write"
             ></iframe>
           `;

@@ -264,6 +264,7 @@ export function serializeWorkspace(workspace: WorkflowWorkspace): WorkflowDataba
       name: workflow.name,
       version: workflow.version,
       status: workflow.published ? "published" : "draft",
+      updated_at: workflow.updatedAt,
     })),
     workflow_states: workspace.workflows.flatMap((workflow) =>
       workflow.nodes.map((node) => ({
@@ -318,6 +319,7 @@ export function deserializeWorkspace(value: unknown): WorkflowWorkspace {
       name: workflow.name,
       version: workflow.version,
       published: workflow.status === "published",
+      updatedAt: workflow.updated_at ?? new Date().toISOString(),
       nodes: workflowStates
         .filter((node) => node.workflow_id === workflow.id)
         .map((node) => ({

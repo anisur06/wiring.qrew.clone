@@ -12,7 +12,7 @@ import {
   type XYPosition,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { AlignHorizontalDistributeCenter, MousePointer2 } from "lucide-react";
+import { AlignHorizontalDistributeCenter, Check, Pencil, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CanvasInteractionContext,
@@ -20,7 +20,8 @@ import {
 } from "@/components/CanvasInteractionContext";
 import StateNode from "@/components/StateNode";
 import TransitionEdge from "@/components/TransitionEdge";
-import type { StateFlowNode, TransitionFlowEdge } from "@/types/workflow";
+import { slugify } from "@/lib/workflow";
+import type { StateFlowNode, StateNodeData, StateType, TransitionFlowEdge } from "@/types/workflow";
 
 const nodeTypes = { state: StateNode };
 const edgeTypes = { transition: TransitionEdge };
@@ -35,6 +36,7 @@ interface WorkflowCanvasProps {
   onConnect: (connection: Connection) => void;
   isValidConnection: (connection: Connection | TransitionFlowEdge) => boolean;
   onNodeClick: (node: StateFlowNode) => void;
+  onUpdateNodeData: (id: string, data: StateNodeData) => void;
   onEdgeClick: (edge: TransitionFlowEdge) => void;
   onSelectionChange: (selection: { nodes: StateFlowNode[]; edges: TransitionFlowEdge[] }) => void;
   selectedNodeId: string | null;
@@ -45,7 +47,14 @@ interface WorkflowCanvasProps {
   onAddState: (position: XYPosition) => void;
   onRegisterAddState: (addState: () => void) => void;
   onDeleteEdge: (edgeId: string) => void;
+  onDeleteNode: (nodeId: string) => void;
   onInsertNodeOnEdge: (edgeId: string) => void;
+}
+
+interface NodeContextMenuState {
+  nodeId: string;
+  x: number;
+  y: number;
 }
 
 function CanvasInner(props: WorkflowCanvasProps) {
@@ -60,14 +69,19 @@ function CanvasInner(props: WorkflowCanvasProps) {
     onPaneClick,
     onDeleteEdge,
     onInsertNodeOnEdge,
+    onUpdateNodeData,
   } = props;
   const [pendingSource, setPendingSource] = useState<PendingConnectionSource | null>(null);
   const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
+  const [nodeContextMenu, setNodeContextMenu] = useState<NodeContextMenuState | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+  const [isRenamingNode, setIsRenamingNode] = useState(false);
   const renderedEdges = useMemo(
     () => props.edges.map((edge) => edge.id === hoveredEdgeId ? { ...edge, zIndex: 1000 } : edge),
     [hoveredEdgeId, props.edges],
   );
   const canvasRef = useRef<HTMLDivElement>(null);
+  const nodeContextMenuRef = useRef<HTMLDivElement>(null);
   const clearHoveredEdgeTimer = useRef<number | null>(null);
 
   const cancelHoveredEdgeClear = useCallback(() => {
@@ -134,6 +148,28 @@ function CanvasInner(props: WorkflowCanvasProps) {
   }, []);
 
   useEffect(() => {
+    if (!nodeContextMenu) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (event.target instanceof Node && !nodeContextMenuRef.current?.contains(event.target)) {
+        setNodeContextMenu(null);
+        setIsRenamingNode(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setNodeContextMenu(null);
+        setIsRenamingNode(false);
+      }
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [nodeContextMenu]);
+
+  useEffect(() => {
     onRegisterAddState(() => {
       const bounds = canvasRef.current?.getBoundingClientRect();
       if (!bounds) return;
@@ -161,8 +197,54 @@ function CanvasInner(props: WorkflowCanvasProps) {
   }, [fitView, props.workflowId]);
 
   const handleNodeClick = useCallback(
-    (_: React.MouseEvent, node: StateFlowNode) => onNodeClick(node),
+    (_: React.MouseEvent, node: StateFlowNode) => {
+      setNodeContextMenu(null);
+      setIsRenamingNode(false);
+      onNodeClick(node);
+    },
     [onNodeClick],
+  );
+  const handleNodeContextMenu = useCallback(
+    (event: React.MouseEvent, node: StateFlowNode) => {
+      event.preventDefault();
+      event.stopPropagation();
+      setNodeContextMenu({
+        nodeId: node.id,
+        x: Math.max(8, Math.min(event.clientX, window.innerWidth - 240)),
+        y: Math.max(8, Math.min(event.clientY, window.innerHeight - 230)),
+      });
+      setRenameValue(node.data.label);
+      setIsRenamingNode(false);
+      onNodeClick(node);
+    },
+    [onNodeClick],
+  );
+  const updateContextNodeType = useCallback(
+    (type: StateType) => {
+      if (!nodeContextMenu) return;
+      const node = props.nodes.find((item) => item.id === nodeContextMenu.nodeId);
+      if (!node) return;
+      onUpdateNodeData(node.id, { ...node.data, type });
+      setNodeContextMenu(null);
+    },
+    [nodeContextMenu, onUpdateNodeData, props.nodes],
+  );
+  const saveContextNodeName = useCallback(
+    (event: React.FormEvent) => {
+      event.preventDefault();
+      if (!nodeContextMenu) return;
+      const node = props.nodes.find((item) => item.id === nodeContextMenu.nodeId);
+      const label = renameValue.trim();
+      if (!node || !label) return;
+      onUpdateNodeData(node.id, {
+        ...node.data,
+        label,
+        key: slugify(label) || node.data.key,
+      });
+      setNodeContextMenu(null);
+      setIsRenamingNode(false);
+    },
+    [nodeContextMenu, onUpdateNodeData, props.nodes, renameValue],
   );
   const handleEdgeClick = useCallback(
     (_: React.MouseEvent, edge: TransitionFlowEdge) => onEdgeClick(edge),
@@ -178,6 +260,8 @@ function CanvasInner(props: WorkflowCanvasProps) {
   }, [fitView, onAutoLayout]);
   const handlePaneClick = useCallback(() => {
     setPendingSource(null);
+    setNodeContextMenu(null);
+    setIsRenamingNode(false);
     onPaneClick();
   }, [onPaneClick]);
 
@@ -195,17 +279,6 @@ function CanvasInner(props: WorkflowCanvasProps) {
       }}
     >
     <div ref={canvasRef} className="workflow-canvas relative h-full min-h-[480px] w-full">
-      <div className="absolute left-5 top-5 z-10 flex items-center gap-3 rounded-lg border border-slate-200/80 bg-white/90 px-3 py-2 shadow-sm backdrop-blur">
-        <div className="flex h-7 w-7 items-center justify-center rounded-md bg-blue-50 text-blue-600">
-          <MousePointer2 size={14} />
-        </div>
-        <div>
-          <p className="text-[11px] font-semibold text-slate-700">Workflow canvas</p>
-          <p className="text-[10px] text-slate-400">
-            {pendingSource ? "Choose a target handle · Esc to cancel" : "Drag or click handles to connect"}
-          </p>
-        </div>
-      </div>
       <div className="absolute right-5 top-5 z-10">
         <button
           type="button"
@@ -226,6 +299,7 @@ function CanvasInner(props: WorkflowCanvasProps) {
           onConnect={props.onConnect}
           isValidConnection={props.isValidConnection}
           onNodeClick={handleNodeClick}
+          onNodeContextMenu={handleNodeContextMenu}
           onEdgeClick={handleEdgeClick}
           onSelectionChange={props.onSelectionChange}
           onPaneClick={handlePaneClick}
@@ -241,10 +315,79 @@ function CanvasInner(props: WorkflowCanvasProps) {
           defaultEdgeOptions={{ type: "transition", animated: false }}
           connectionLineStyle={{ stroke: "#7c9df5", strokeWidth: 2 }}
           className="bg-[#f7f8fb]"
+          proOptions={{ hideAttribution: true }}
         >
           <Background color="#dce2eb" gap={20} size={1} />
           <Controls position="bottom-left" showInteractive={false} />
       </ReactFlow>
+      {nodeContextMenu && (
+        <div
+          ref={nodeContextMenuRef}
+          role="menu"
+          aria-label="State actions"
+          className="fixed z-[10000] w-56 rounded-lg border border-slate-200 bg-white p-2 text-slate-700 shadow-xl"
+          style={{ left: nodeContextMenu.x, top: nodeContextMenu.y }}
+          onContextMenu={(event) => event.preventDefault()}
+        >
+          {isRenamingNode ? (
+            <form onSubmit={saveContextNodeName} className="space-y-2">
+              <label className="block text-[10px] font-semibold text-slate-500" htmlFor="rename-state-label">Rename state</label>
+              <input
+                id="rename-state-label"
+                autoFocus
+                value={renameValue}
+                onChange={(event) => setRenameValue(event.target.value)}
+                className="h-8 w-full rounded-md border border-slate-200 px-2 text-[11px] outline-none focus:border-blue-400"
+              />
+              <div className="flex justify-end gap-1">
+                <button type="button" onClick={() => setIsRenamingNode(false)} className="rounded px-2 py-1 text-[10px] text-slate-500 hover:bg-slate-100">Cancel</button>
+                <button type="submit" disabled={!renameValue.trim()} className="flex items-center gap-1 rounded bg-blue-600 px-2 py-1 text-[10px] font-semibold text-white hover:bg-blue-700 disabled:opacity-50"><Check size={11} /> Save</button>
+              </div>
+            </form>
+          ) : (
+            <>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => setIsRenamingNode(true)}
+                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11px] hover:bg-slate-100"
+              >
+                <Pencil size={12} /> Rename state
+              </button>
+              <div className="my-1 border-t border-slate-100" />
+              <p className="px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-slate-400">State type</p>
+              {(["initial", "intermediate", "final"] as const).map((type) => {
+                const node = props.nodes.find((item) => item.id === nodeContextMenu.nodeId);
+                return (
+                  <button
+                    key={type}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={node?.data.type === type}
+                    onClick={() => updateContextNodeType(type)}
+                    className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-[11px] capitalize hover:bg-slate-100"
+                  >
+                    {type}
+                    {node?.data.type === type && <Check size={12} className="text-blue-600" />}
+                  </button>
+                );
+              })}
+              <div className="my-1 border-t border-slate-100" />
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  props.onDeleteNode(nodeContextMenu.nodeId);
+                  setNodeContextMenu(null);
+                }}
+                className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[11px] font-medium text-rose-600 hover:bg-rose-50"
+              >
+                <Trash2 size={12} /> Delete node
+              </button>
+            </>
+          )}
+        </div>
+      )}
     </div>
     </CanvasInteractionContext.Provider>
   );

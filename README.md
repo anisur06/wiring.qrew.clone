@@ -115,9 +115,9 @@ interfaces/                        One folder per workspace / interface
 - State lives in `localStorage` under `qrew_platform_state_v4`, seeded with one tenant (`SST`), two port offices (`Chittagong Port Office`, `Mongla Port Office`), departments, users, tasks, and audit logs. Use **Profile menu → Reset Demo Data** to restore the seed. Bump `STORAGE_KEY` in `core/data.js` when the seed shape changes.
 - Items marked `wireframe-only` (`wireframe/personas.js`, quick-switch bars in `interfaces/member/index.js` and `interfaces/landing/platform-landing.js`, and the demo reset menu item) are for testing flows and should not be copied into the production app.
 
-## QrewFlow Workflow Builder
+## Workflows Builder
 
-The workflow builder is developed in `qrewflow-app/` and its static export is served from `qrewflow/`. The main site embeds it in the **Office Config → QrewFlow** tab, so it remains inside the existing site layout and uses the same server.
+The workflow builder is developed in `qrewflow-app/` and its static export is served from `qrewflow/`. The main site embeds it in the **Office Config → Workflows** tab, so it remains inside the existing site layout and uses the same server.
 
 For a first-time setup, install the root site's dependencies once:
 
@@ -131,7 +131,7 @@ Then start the site from the repository root:
 npm run start
 ```
 
-This serves both the main site and QrewFlow from `http://localhost:3000` using one server. Open `http://localhost:3000/#office-config/qrewflow?tenantId=ten_sst&officeId=off_ctg_port`; the Office Config sidebar stays visible while the builder loads in the page content. The local server maps the export's GitHub Pages asset prefix to the local `qrewflow/` folder. Press Ctrl+C to stop it.
+This serves both the main site and Workflows from `http://localhost:3000` using one server. Open `http://localhost:3000/#office-config/workflows?tenantId=ten_sst&officeId=off_ctg_port`; the Office Config sidebar stays visible while the builder loads in the page content. The local server maps the export's GitHub Pages asset prefix to the local `qrewflow/` folder. Press Ctrl+C to stop it.
 
 To rebuild the published files from the repository root with PowerShell:
 
@@ -148,4 +148,4 @@ Get-ChildItem qrewflow-app/out -Force | ForEach-Object {
 }
 ```
 
-The `.github/workflows/pages.yml` workflow enables GitHub Pages, builds the QrewFlow export with the repository-specific asset path, combines it with the main site, and deploys the result whenever `main` is pushed. If GitHub blocks automatic enablement, set the source to **GitHub Actions** in **Settings → Pages**. The combined site will be available at `https://anisur06.github.io/wiring.qrew.clone/`.
+The `.github/workflows/pages.yml` workflow enables GitHub Pages, builds the Workflows export with the repository-specific asset path, combines it with the main site, and deploys the result whenever `main` is pushed. If GitHub blocks automatic enablement, set the source to **GitHub Actions** in **Settings → Pages**. The combined site will be available at `https://anisur06.github.io/wiring.qrew.clone/`.

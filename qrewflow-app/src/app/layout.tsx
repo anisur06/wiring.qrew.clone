@@ -10,8 +10,8 @@ const basePath =
   (repositoryName && !repositoryName.endsWith(".github.io") ? `/${repositoryName}` : "");
 
 export const metadata: Metadata = {
-  title: "QrewFlow | Workflow Studio",
-  description: "Design, validate, and publish workflows with QrewFlow.",
+  title: "Workflows | Workflow Studio",
+  description: "Design, validate, and publish workflows.",
   icons: { icon: `${basePath}/icon.svg` },
 };
 
